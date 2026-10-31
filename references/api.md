@@ -2,6 +2,8 @@
 
 Base URL: `https://api.magichour.ai/v1`. Auth header: `Authorization: Bearer $MAGIC_HOUR_API_KEY`. All bodies are JSON.
 
+Requests send prompts, generation settings, and selected media to Magic Hour. Use only user-authorized inputs, exclude unrelated context or private files, and keep the API key out of prompts and logs. See [data and file scope](../SKILL.md#data-and-file-scope) and [Magic Hour's privacy policy](https://magichour.ai/privacy).
+
 ## Create jobs
 
 | Endpoint | Body | Returns |
@@ -21,6 +23,8 @@ Poll every ~5 seconds until `status` is `complete` or `error`. Failed jobs auto-
 
 ## Upload a local image
 
+Upload only the image the user selected for remote processing, never directories or substitute files. Keep the Magic Hour bearer token on Magic Hour API requests; do not attach it to the presigned `PUT` request.
+
 1. `POST /v1/files/upload-urls` body `{"items":[{"extension":"png","type":"image"}]}` -> `{items:[{upload_url, file_path}]}`
 2. `PUT` the raw bytes to `upload_url`.
 3. Use `file_path` as `assets.image_file_path`.
@@ -35,7 +39,7 @@ until curl -s https://api.magichour.ai/v1/video-projects/$ID -H "Authorization: 
 curl -s https://api.magichour.ai/v1/video-projects/$ID -H "Authorization: Bearer $MAGIC_HOUR_API_KEY" | jq '{status, url: .downloads[0].url, credits_charged}'
 ```
 
-## Python SDK equivalents (magic_hour >= 0.75)
+## Python SDK equivalents (magic_hour == 0.89.0, Python >= 3.10)
 
 ```python
 from magic_hour import Client
@@ -46,4 +50,4 @@ r.id, r.status, r.downloads[0].url, r.credits_charged
 client.v1.image_to_video.generate(assets={"image_file_path": "photo.png"}, end_seconds=5, style={"prompt": "..."}, model="kling-3.0", resolution="720p")
 client.v1.ai_image_generator.generate(image_count=1, style={"prompt": "..."}, model="default", aspect_ratio="1:1")
 ```
-Pass `model` as a plain string; the SDK's Literal types lag the live catalogue.
+Use model IDs supported by both the current endpoint schema and the pinned SDK. The SDK validates model enums before sending requests; passing a plain string does not bypass that validation.
